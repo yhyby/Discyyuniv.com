@@ -1,0 +1,461 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private athlete account profile and personal training targets.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the athlete.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Athlete email address kept private to the owner.",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Athlete display name.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "dailyTargetMinutes": {
+          "type": "number",
+          "description": "Daily active training target in minutes.",
+          "minimum": 10,
+          "maximum": 360
+        },
+        "birthDate": {
+          "type": "string",
+          "description": "Optional athlete date of birth in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "heightCm": {
+          "type": "number",
+          "description": "Optional athlete height in centimeters.",
+          "minimum": 50,
+          "maximum": 280
+        },
+        "weightKg": {
+          "type": "number",
+          "description": "Optional athlete body weight in kilograms.",
+          "minimum": 20,
+          "maximum": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "dailyTargetMinutes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public weekly ranked standing for an athlete without PII.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner athlete UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public athlete callsign or name.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "division": {
+          "type": "string",
+          "enum": ["Initiate", "Contender", "Vanguard", "Apex"],
+          "description": "Current ranked competitive division."
+        },
+        "weekKey": {
+          "type": "string",
+          "description": "ISO week identifier such as 2026-W51.",
+          "minLength": 6,
+          "maxLength": 12,
+          "pattern": "^[0-9]{4}-W[0-9]{2}$"
+        },
+        "weeklyPoints": {
+          "type": "number",
+          "description": "Points earned during the active weekly cycle.",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "totalPoints": {
+          "type": "number",
+          "description": "Lifetime discipline and training points.",
+          "minimum": 0,
+          "maximum": 10000000
+        },
+        "streakDays": {
+          "type": "number",
+          "description": "Consecutive days completing daily discipline protocol.",
+          "minimum": 0,
+          "maximum": 3650
+        },
+        "weeklyMinutes": {
+          "type": "number",
+          "description": "Total active training minutes logged this week.",
+          "minimum": 0,
+          "maximum": 10080
+        },
+        "weeklySessions": {
+          "type": "number",
+          "description": "Number of training sessions logged this week.",
+          "minimum": 0,
+          "maximum": 200
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Visibility flag for weekly leaderboard listing."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last standing update."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "division",
+        "weekKey",
+        "weeklyPoints",
+        "totalPoints",
+        "streakDays",
+        "weeklyMinutes",
+        "weeklySessions",
+        "isPublic",
+        "updatedAt"
+      ]
+    },
+    "DisciplineProtocol": {
+      "title": "DisciplineProtocol",
+      "description": "Daily non-negotiable habit or discipline rule configured by an athlete.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": ["training", "nutrition", "recovery", "focus"]
+        },
+        "xpValue": {
+          "type": "number",
+          "minimum": 5,
+          "maximum": 100
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "category",
+        "xpValue",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyLog": {
+      "title": "DailyLog",
+      "description": "Daily check-in log recording completed discipline protocols for a date.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "completedIds": {
+          "type": "array"
+        },
+        "earnedXp": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2500
+        },
+        "perfectDay": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "dateKey",
+        "completedIds",
+        "earnedXp",
+        "perfectDay",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkoutLog": {
+      "title": "WorkoutLog",
+      "description": "Individual physical training session logged by an athlete.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "discipline": {
+          "type": "string",
+          "enum": ["strength", "endurance", "conditioning", "mobility"]
+        },
+        "durationMinutes": {
+          "type": "number",
+          "minimum": 5,
+          "maximum": 360
+        },
+        "rpe": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "xpEarned": {
+          "type": "number",
+          "description": "XP awarded for the session (0 for streak check-ins held until Day 7).",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "weekKey": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 12,
+          "pattern": "^[0-9]{4}-W[0-9]{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "discipline",
+        "durationMinutes",
+        "rpe",
+        "xpEarned",
+        "notes",
+        "weekKey",
+        "createdAt"
+      ]
+    },
+    "Challenge": {
+      "title": "Challenge",
+      "description": "Weekly ranked event or community discipline challenge.",
+      "type": "object",
+      "properties": {
+        "creatorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 280
+        },
+        "category": {
+          "type": "string",
+          "enum": ["strength", "endurance", "discipline", "recovery"]
+        },
+        "targetType": {
+          "type": "string",
+          "enum": ["minutes", "sessions", "protocols"]
+        },
+        "targetValue": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 5000
+        },
+        "rewardXp": {
+          "type": "number",
+          "minimum": 50,
+          "maximum": 1000
+        },
+        "weekKey": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 12,
+          "pattern": "^[0-9]{4}-W[0-9]{2}$"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "creatorId",
+        "title",
+        "description",
+        "category",
+        "targetType",
+        "targetValue",
+        "rewardXp",
+        "weekKey",
+        "isPublic",
+        "createdAt"
+      ]
+    },
+    "ChallengeEntry": {
+      "title": "ChallengeEntry",
+      "description": "Athlete enrollment, progress, and reward claim status for a ranked challenge.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "challengeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "weekKey": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 12,
+          "pattern": "^[0-9]{4}-W[0-9]{2}$"
+        },
+        "progressValue": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "completed", "claimed"]
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "challengeId",
+        "weekKey",
+        "progressValue",
+        "status",
+        "joinedAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private athlete profile and settings containing PII."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public weekly ranked standings without PII."
+    },
+    "/protocols/{protocolId}": {
+      "schema": { "$ref": "#/entities/DisciplineProtocol" },
+      "description": "Private daily discipline protocol items owned by an athlete."
+    },
+    "/dailyLogs/{logId}": {
+      "schema": { "$ref": "#/entities/DailyLog" },
+      "description": "Private daily protocol check-in logs owned by an athlete."
+    },
+    "/workoutLogs/{workoutId}": {
+      "schema": { "$ref": "#/entities/WorkoutLog" },
+      "description": "Private workout session logs owned by an athlete."
+    },
+    "/challenges/{challengeId}": {
+      "schema": { "$ref": "#/entities/Challenge" },
+      "description": "Public community weekly challenges created by verified athletes."
+    },
+    "/challengeEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/ChallengeEntry" },
+      "description": "Athlete participation and claim state for ranked challenges."
+    }
+  }
+}

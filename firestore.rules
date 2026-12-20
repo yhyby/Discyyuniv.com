@@ -1,0 +1,313 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && (
+        request.auth.token.email_verified == true
+        || request.auth.token.phone_number != null
+      );
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'biadayahya14@gmail.com';
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidWeekKey(wk) {
+      return wk is string && wk.size() >= 6 && wk.size() <= 12 && wk.matches('^[0-9]{4}-W[0-9]{2}$');
+    }
+
+    function isValidDateKey(dk) {
+      return dk is string && dk.size() == 10 && dk.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'dailyTargetMinutes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'dailyTargetMinutes', 'birthDate', 'heightCm', 'weightKg', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+        && data.dailyTargetMinutes is number && data.dailyTargetMinutes >= 10 && data.dailyTargetMinutes <= 360
+        && (!('birthDate' in data) || isValidDateKey(data.birthDate))
+        && (!('heightCm' in data) || (data.heightCm is number && data.heightCm >= 50 && data.heightCm <= 280))
+        && (!('weightKg' in data) || (data.weightKg is number && data.weightKg >= 20 && data.weightKg <= 400))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll(['userId', 'displayName', 'division', 'weekKey', 'weeklyPoints', 'totalPoints', 'streakDays', 'weeklyMinutes', 'weeklySessions', 'isPublic', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'displayName', 'division', 'weekKey', 'weeklyPoints', 'totalPoints', 'streakDays', 'weeklyMinutes', 'weeklySessions', 'isPublic', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+        && data.division in ['Initiate', 'Contender', 'Vanguard', 'Apex']
+        && isValidWeekKey(data.weekKey)
+        && data.weeklyPoints is number && data.weeklyPoints >= 0 && data.weeklyPoints <= 100000
+        && data.totalPoints is number && data.totalPoints >= 0 && data.totalPoints <= 10000000
+        && data.streakDays is number && data.streakDays >= 0 && data.streakDays <= 3650
+        && data.weeklyMinutes is number && data.weeklyMinutes >= 0 && data.weeklyMinutes <= 10080
+        && data.weeklySessions is number && data.weeklySessions >= 0 && data.weeklySessions <= 200
+        && data.isPublic is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProtocol(data) {
+      return data.keys().hasAll(['userId', 'title', 'category', 'xpValue', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'title', 'category', 'xpValue', 'isActive', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 80
+        && data.category in ['training', 'nutrition', 'recovery', 'focus']
+        && data.xpValue is number && data.xpValue >= 5 && data.xpValue <= 100
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDailyLog(data) {
+      return data.keys().hasAll(['userId', 'dateKey', 'completedIds', 'earnedXp', 'perfectDay', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'dateKey', 'completedIds', 'earnedXp', 'perfectDay', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidDateKey(data.dateKey)
+        && data.completedIds is list && data.completedIds.size() <= 25
+        && (data.completedIds.size() == 0 || (data.completedIds[0] is string && data.completedIds[0].size() <= 128 && data.completedIds[data.completedIds.size() - 1] is string && data.completedIds[data.completedIds.size() - 1].size() <= 128))
+        && data.earnedXp is number && data.earnedXp >= 0 && data.earnedXp <= 2500
+        && data.perfectDay is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkoutLog(data) {
+      return data.keys().hasAll(['userId', 'title', 'discipline', 'durationMinutes', 'rpe', 'xpEarned', 'notes', 'weekKey', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'title', 'discipline', 'durationMinutes', 'rpe', 'xpEarned', 'notes', 'weekKey', 'createdAt'])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 100
+        && data.discipline in ['strength', 'endurance', 'conditioning', 'mobility']
+        && data.durationMinutes is number && data.durationMinutes >= 5 && data.durationMinutes <= 360
+        && data.rpe is number && data.rpe >= 1 && data.rpe <= 10
+        && data.xpEarned is number && data.xpEarned >= 0 && data.xpEarned <= 1000
+        && data.notes is string && data.notes.size() <= 300
+        && isValidWeekKey(data.weekKey)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidChallenge(data) {
+      return data.keys().hasAll(['creatorId', 'title', 'description', 'category', 'targetType', 'targetValue', 'rewardXp', 'weekKey', 'isPublic', 'createdAt'])
+        && data.keys().hasOnly(['creatorId', 'title', 'description', 'category', 'targetType', 'targetValue', 'rewardXp', 'weekKey', 'isPublic', 'createdAt'])
+        && isValidId(data.creatorId)
+        && data.creatorId == request.auth.uid
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 80
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 280
+        && data.category in ['strength', 'endurance', 'discipline', 'recovery']
+        && data.targetType in ['minutes', 'sessions', 'protocols']
+        && data.targetValue is number && data.targetValue >= 1 && data.targetValue <= 5000
+        && data.rewardXp is number && data.rewardXp >= 50 && data.rewardXp <= 1000
+        && isValidWeekKey(data.weekKey)
+        && data.isPublic is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidChallengeEntry(data) {
+      return data.keys().hasAll(['userId', 'challengeId', 'weekKey', 'progressValue', 'status', 'joinedAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'challengeId', 'weekKey', 'progressValue', 'status', 'joinedAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidId(data.challengeId)
+        && isValidWeekKey(data.weekKey)
+        && data.progressValue is number && data.progressValue >= 0 && data.progressValue <= 100000
+        && data.status in ['active', 'completed', 'claimed']
+        && data.joinedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Private PII profile (owner-only read/write, verified admin read/list; never stores passwords)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'dailyTargetMinutes', 'birthDate', 'heightCm', 'weightKg', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // Public weekly leaderboard standings (no PII)
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (existing().isPublic == true || existing().userId == request.auth.uid);
+      allow list: if isSignedIn() && existing().isPublic == true;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidLeaderboardEntry(incoming())
+        && incoming().weeklyPoints <= 1000
+        && incoming().totalPoints <= 1000
+        && incoming().weeklyMinutes <= 720
+        && incoming().weeklySessions <= 10
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidLeaderboardEntry(incoming())
+        && incoming().userId == existing().userId
+        && incoming().updatedAt == request.time
+        && incoming().totalPoints <= existing().totalPoints + 1500
+        && (
+          incoming().weekKey == existing().weekKey
+            ? (
+                incoming().weeklyPoints <= existing().weeklyPoints + 1500
+                && incoming().weeklyMinutes <= existing().weeklyMinutes + 720
+                && incoming().weeklySessions <= existing().weeklySessions + 10
+              )
+            : (
+                incoming().weeklyPoints <= 1500
+                && incoming().weeklyMinutes <= 720
+                && incoming().weeklySessions <= 10
+              )
+        )
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'division', 'weekKey', 'weeklyPoints', 'totalPoints', 'streakDays', 'weeklyMinutes', 'weeklySessions', 'isPublic', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // Athlete daily discipline protocols
+    match /protocols/{protocolId} {
+      allow get: if isSignedIn() && isValidId(protocolId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(protocolId)
+        && isValidProtocol(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(protocolId)
+        && existing().userId == request.auth.uid
+        && isValidProtocol(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'xpValue', 'isActive', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(protocolId) && existing().userId == request.auth.uid;
+    }
+
+    // Athlete daily protocol completion logs
+    match /dailyLogs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidDailyLog(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(logId)
+        && existing().userId == request.auth.uid
+        && isValidDailyLog(incoming())
+        && incoming().userId == existing().userId
+        && incoming().dateKey == existing().dateKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['completedIds', 'earnedXp', 'perfectDay', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(logId) && existing().userId == request.auth.uid;
+    }
+
+    // Athlete workout session ledger
+    match /workoutLogs/{workoutId} {
+      allow get: if isSignedIn() && isValidId(workoutId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(workoutId)
+        && isValidWorkoutLog(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(workoutId) && existing().userId == request.auth.uid;
+    }
+
+    // Community ranked challenges
+    match /challenges/{challengeId} {
+      allow get: if isSignedIn() && isValidId(challengeId) && (existing().isPublic == true || existing().creatorId == request.auth.uid);
+      allow list: if isSignedIn() && existing().isPublic == true;
+      allow create: if isVerifiedUser()
+        && isValidId(challengeId)
+        && isValidChallenge(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(challengeId)
+        && existing().creatorId == request.auth.uid
+        && isValidChallenge(incoming())
+        && incoming().creatorId == existing().creatorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'isPublic']);
+      allow delete: if isSignedIn() && isValidId(challengeId) && existing().creatorId == request.auth.uid;
+    }
+
+    // Athlete challenge participation & reward claims (terminal lock when claimed)
+    match /challengeEntries/{entryId} {
+      allow get: if isSignedIn() && isValidId(entryId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidChallengeEntry(incoming())
+        && incoming().progressValue == 0
+        && incoming().status == 'active'
+        && incoming().joinedAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(entryId)
+        && existing().userId == request.auth.uid
+        && existing().status != 'claimed'
+        && isValidChallengeEntry(incoming())
+        && incoming().userId == existing().userId
+        && incoming().challengeId == existing().challengeId
+        && incoming().weekKey == existing().weekKey
+        && incoming().joinedAt == existing().joinedAt
+        && incoming().updatedAt == request.time
+        && (
+          existing().status == 'active'
+          || (existing().status == 'completed' && incoming().status in ['completed', 'claimed'])
+        )
+        && incoming().diff(existing()).affectedKeys().hasOnly(['progressValue', 'status', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(entryId) && existing().userId == request.auth.uid && existing().status != 'claimed';
+    }
+  }
+}

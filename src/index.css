@@ -1,0 +1,135 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #07080D;
+    color: #F4F6FB;
+    color-scheme: dark;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes aura-breathe {
+  0%, 100% {
+    opacity: 0.65;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes aura-swirl {
+  0% {
+    transform: rotate(0deg) scale(0.96);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.06);
+  }
+  100% {
+    transform: rotate(360deg) scale(0.96);
+  }
+}
+
+@keyframes aura-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes aura-orbit-rev {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes aura-twinkle {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.65);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+
+.rank-aura-breathe {
+  transform-origin: center;
+  animation: aura-breathe 3.2s ease-in-out infinite;
+}
+
+.rank-aura-swirl {
+  transform-origin: center;
+  animation: aura-swirl 6.5s linear infinite;
+}
+
+.rank-aura-orbit {
+  transform-box: view-box;
+  transform-origin: 48px 48px;
+  animation: aura-orbit 9s linear infinite;
+}
+
+.rank-aura-orbit-rev {
+  transform-box: view-box;
+  transform-origin: 48px 48px;
+  animation: aura-orbit-rev 12s linear infinite;
+}
+
+.rank-aura-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: aura-twinkle 2.1s ease-in-out infinite;
+}
+
+@keyframes aura-sheen {
+  0% {
+    transform: translateX(-85px) skewX(-24deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.72;
+  }
+  42% {
+    transform: translateX(115px) skewX(-24deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(115px) skewX(-24deg);
+    opacity: 0;
+  }
+}
+
+.rank-sheen-sweep {
+  animation: aura-sheen 4.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

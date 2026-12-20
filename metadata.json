@@ -1,0 +1,6 @@
+{
+  "name": "Ironline",
+  "description": "Ranked fitness and daily discipline arena with weekly leaderboards, interval training timer, and seasonal challenges.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
